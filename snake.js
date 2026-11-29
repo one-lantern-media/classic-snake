@@ -1,5 +1,5 @@
 /* Classic Snake Games: LCD Snake. (c) 2026 One Lantern Media, LLC. All rights reserved.
-   Mounts into every element with id="csg-game" (or class "csg-game"). No dependencies, no tracking, no cookies.
+   Mounts into every element with id="csg-game" (or class "csg-game"). Add class "csg-wait" so arrow keys steer only after the player clicks, taps or tabs into the game. No dependencies, no tracking, no cookies.
    Best scores are kept in the player's own browser (localStorage). */
 (function () {
   'use strict';
@@ -101,12 +101,12 @@
     function turn(d) { if (state !== 'run') { if (state === 'ready' || state === 'over') start(); return; } if (qd.length < 2) qd.push(d); }
     var K = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0], w: [0, -1], s: [0, 1], a: [-1, 0], d: [1, 0], W: [0, -1], S: [0, 1], A: [-1, 0], D: [1, 0] };
     // keys steer only while most of the game is on screen (or after the player touched it), so arrow keys still scroll the rest of the page
-    var active = false, seen = false;
+    var active = false, seen = false, wait = root.classList.contains('csg-wait'); // csg-wait: keys only after the player clicks, taps or tabs into the game (homepage hero)
     if ('IntersectionObserver' in window) new IntersectionObserver(function (es) { seen = es[0].intersectionRatio >= 0.6; }, { threshold: [0, 0.6, 1] }).observe(cv); else seen = true;
     root.addEventListener('pointerdown', function () { active = true; });
     root.addEventListener('focusin', function () { active = true; });
     document.addEventListener('keydown', function (e) {
-      if (!active && !seen) return;
+      if (!active && (!seen || wait)) return;
       var t = e.target.tagName; if (t === 'INPUT' || t === 'TEXTAREA') return;
       if (t === 'BUTTON' && (e.key === 'Enter' || e.key === ' ') && state !== 'run') return;
       if (K[e.key]) { e.preventDefault(); turn(K[e.key]); } else if (e.key === ' ') { e.preventDefault(); state === 'run' || state === 'paused' ? pause() : start(); }
@@ -130,7 +130,7 @@
     var TIPS = { classic: 'Classic: the walls are solid. Press Start, Space, or swipe to begin.', wrap: 'Wrap: leave one edge and come back on the other. Only your tail can stop you.' };
     root.querySelectorAll('.csg-modes button').forEach(function (b) {
       b.addEventListener('click', function () {
-        if (state === 'run') return; mode = b.dataset.m;
+        clearTimeout(timer); mode = b.dataset.m; // switching mid-game ends the run (phones have no Space key to pause first)
         root.querySelectorAll('.csg-modes button').forEach(function (o) { o.setAttribute('aria-pressed', o === b); });
         state = 'ready'; reset();
         show(b.textContent, TIPS[mode] || ('Daily Snake #' + dayNo() + ': today’s board and apples are the same for everyone. Share your score.'), false);
